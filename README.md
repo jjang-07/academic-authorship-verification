@@ -13,6 +13,13 @@ This research investigates whether recurring patterns in writing style can help 
 
 ---
 
+## Publications and educational resources
+
+- **CSCI 2025 proceedings · Springer Nature** — [Authorship Verification for Academic Dishonesty in the Era of AI](https://link.springer.com/chapter/10.1007/978-3-032-28457-0_19) by Jun Jang and Thai Le.
+- **AAAI-26 Student Abstract** — [Style-First Authorship Verification for Academic Integrity in the Generative AI Era](https://ojs.aaai.org/index.php/AAAI/article/download/42225/46186) by Jun Jang, Thai Le, and Bo Wang.
+- **NeurIPS 2025 Education Resource Showcase** — [Understanding the Evolution of AI through the Lens of Authorship Verification](https://openreview.net/forum?id=Eu5JMON9Gs) by Jun Jang, Bo Wang, and Thai Le. The educational video uses authorship verification to explain classical machine learning, deep learning, LLMs, and multi-agent systems. [Resource overview](https://openreview.net/attachment?id=Eu5JMON9Gs&name=cover_page).
+- **Related work · IEEE ICECET 2024** — [The Art of Deepfake Text Obfuscation: Lessons Learned From a Manual, First-Person Perspective](https://ieeexplore.ieee.org/abstract/document/10698238) by Jun Jang and Thai Le.
+
 ## How it works
 
 ### V1 — Classical stylometric verification
@@ -145,10 +152,3 @@ Python · scikit-learn · spaCy · NLTK · PyTorch · Hugging Face Transformers 
 Authorship verification applies wherever the authorship of a questioned text can be compared with independently authenticated writing. In law and criminal justice, forensic linguists could use this kind of comparison to examine disputed correspondence or anonymous messages. Journalists and archivists could use it to investigate the provenance of unsigned material, and online trust teams could study suspected impersonation.
 
 Extending this research would mean testing on domain-specific datasets with independently verified authorship and measuring how well stylistic signals hold up across short messages, topic and genre shifts, editing, collaboration, and deliberate style changes. In legal and investigative settings, a model’s output would be one source of evidence for expert review alongside other evidence. Evaluating false matches, uncertainty, and when to abstain would be central to that work.
-
-## Publications and educational resources
-
-- **CSCI 2025 proceedings · Springer Nature** — [Authorship Verification for Academic Dishonesty in the Era of AI](https://link.springer.com/chapter/10.1007/978-3-032-28457-0_19) by Jun Jang and Thai Le.
-- **AAAI-26 Student Abstract** — [Style-First Authorship Verification for Academic Integrity in the Generative AI Era](https://ojs.aaai.org/index.php/AAAI/article/download/42225/46186) by Jun Jang, Thai Le, and Bo Wang.
-- **NeurIPS 2025 Education Resource Showcase** — [Understanding the Evolution of AI through the Lens of Authorship Verification](https://openreview.net/forum?id=Eu5JMON9Gs) by Jun Jang, Bo Wang, and Thai Le. The educational video uses authorship verification to explain classical machine learning, deep learning, LLMs, and multi-agent systems. [Resource overview](https://openreview.net/attachment?id=Eu5JMON9Gs&name=cover_page).
-- **Related work · IEEE ICECET 2024** — [The Art of Deepfake Text Obfuscation: Lessons Learned From a Manual, First-Person Perspective](https://ieeexplore.ieee.org/abstract/document/10698238).
