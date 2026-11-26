@@ -4,7 +4,9 @@
 # Contains some preprocessing code from:
 # # https://github.com/janithnw/pan2021_authorship_verification/blob/main/features.py
 
+import hashlib
 import os
+from pathlib import Path
 import pandas as pd
 import re
 import json
@@ -21,9 +23,12 @@ from pipeline_model_setup import nlp
 dirname = os.path.dirname(__file__)
 treebank_tokenizer = TreebankWordTokenizer()
 
-with open(os.path.join(dirname, "pos_tagger/treebank_brill_aubt.pickle"), 'rb') as f:
-    tagger = pickle.load(f)
-    
+# The legacy tagger is a checked-in artifact. Verify its bytes before unpickling.
+tagger_data = Path(dirname, "treebank_brill_aubt.pickle").read_bytes()
+if hashlib.sha256(tagger_data).hexdigest() != "6aaf54cb996dcf22a3401e59645fc66c1409a2275c8bac7c5c29bf9968c387e9":
+    raise ValueError("The bundled POS tagger failed its integrity check.")
+tagger = pickle.loads(tagger_data)
+
 perceptron_tagger = PerceptronTagger()
 
 # Chunker placeholders
@@ -176,21 +181,18 @@ def train_chunker():
     test_sents = nltk.corpus.conll2000.chunked_sents('test.txt')
     chunker = ConsecutiveNPChunker(train_sents)
     print(chunker.evaluate(test_sents))
-    pickle.dump(chunker, open(os.path.join(dirname, 'temp_data/chunker.p'), 'wb'))
+    return chunker
     
     
 def get_nltk_pos_tag_based_ml_chunker():
     """
-    Get a machine-learned chunker, loading from file if available.
+    Train the machine-learned chunker once per process.
     """
     global ml_chunker
     if ml_chunker is not None:
         return ml_chunker
-    if os.path.isfile(os.path.join(dirname, 'temp_data/chunker.p')):
-        ml_chunker = pickle.load(open(os.path.join(dirname, 'temp_data/chunker.p'), 'rb'))
-        return ml_chunker
     print('Training Chunker...')
-    train_chunker()
+    ml_chunker = train_chunker()
     return ml_chunker
 
 def get_nltk_pos_tag_based_regex_chunker():

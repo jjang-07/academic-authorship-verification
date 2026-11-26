@@ -364,7 +364,9 @@ def save_shap_model(model: ShapModel, path: Optional[str] = None) -> str:
 
 
 def load_shap_model(path: Optional[str] = None) -> ShapModel:
-    """Load a previously saved ShapModel bundle.
+    """Load a trusted ShapModel bundle produced by save_shap_model.
+
+    Joblib deserialization can execute code. Only load artifacts you trust.
 
     Parameters
     ----------

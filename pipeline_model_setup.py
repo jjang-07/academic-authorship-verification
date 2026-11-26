@@ -6,10 +6,9 @@ import spacy
 from spacy.language import Language
 
 def setup_gpt2(model_name="gpt2", device_str=None):
-    if device_str is None:
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(device_str or ("cuda" if torch.cuda.is_available() else "cpu"))
     
-    model = GPT2LMHeadModel.from_pretrained(model_name).to(device)
+    model = GPT2LMHeadModel.from_pretrained(model_name, use_safetensors=True).to(device)
     tokenizer = GPT2Tokenizer.from_pretrained(model_name)
     
     # configure special tokens

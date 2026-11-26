@@ -35,7 +35,8 @@ if not config.OPENAI_API_KEY:
 from flask import Flask, jsonify, render_template, request  # noqa: E402
 
 app = Flask(__name__, template_folder="templates")
-app.config["JSON_SORT_KEYS"] = False
+app.json.sort_keys = False
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
 
 # ── Lazy agent / orchestrator imports (heavy; deferred until first request) ──
@@ -133,12 +134,29 @@ def index():
     return render_template("index.html")
 
 
+@app.errorhandler(413)
+def request_too_large(_error):
+    return jsonify({"error": "Request exceeds the 256 KiB limit."}), 413
+
+
 @app.route("/analyze", methods=["POST"])
 def analyze():
-    data = request.get_json(force=True)
-    text_a = (data.get("text_a") or "").strip()
-    text_b = (data.get("text_b") or "").strip()
-    mode = (data.get("mode") or "single").strip().lower()
+    if not request.is_json:
+        return jsonify({"error": "Expected a JSON request."}), 415
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Expected a JSON object."}), 400
+
+    text_a = data.get("text_a")
+    text_b = data.get("text_b")
+    mode = data.get("mode", "single")
+    if not all(isinstance(value, str) for value in (text_a, text_b, mode)):
+        return jsonify({"error": "Texts and mode must be strings."}), 400
+
+    text_a, text_b = text_a.strip(), text_b.strip()
+    mode = mode.strip().lower()
+    if mode not in {"single", "debate"}:
+        return jsonify({"error": "Mode must be single or debate."}), 400
 
     if not text_a or not text_b:
         return jsonify({"error": "Both text_a and text_b are required."}), 400
@@ -151,8 +169,9 @@ def analyze():
         else:
             result = run_single(text_a, text_b)
         return jsonify(result)
-    except Exception as exc:
-        return jsonify({"error": str(exc)}), 500
+    except Exception:
+        app.logger.exception("Authorship analysis failed")
+        return jsonify({"error": "Analysis failed. Try again later."}), 500
 
 
 def _resolve_port(cli_port: int | None) -> int:
@@ -182,4 +201,4 @@ if __name__ == "__main__":
     print("  AI INK — Authorship Verification Demo")
     print(f"  http://localhost:{port}")
     print("=" * 54 + "\n")
-    app.run(debug=False, host="0.0.0.0", port=port)
+    app.run(debug=False, host="127.0.0.1", port=port)

@@ -112,7 +112,9 @@ Requires Python 3.11.
 git clone https://github.com/jjang-07/academic-authorship-verification.git
 cd academic-authorship-verification
 python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+python -m pip install --upgrade "pip>=26.2"
+python -m pip install -r requirements.txt
+python -m nltk.downloader averaged_perceptron_tagger_eng cmudict
 ```
 
 ### 2. Configure

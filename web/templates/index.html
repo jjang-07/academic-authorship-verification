@@ -734,7 +734,7 @@ function showResults(data) {
   verdictEl.innerHTML = `
     <div class="verdict-label">${isSame ? 'SAME AUTHOR' : 'DIFFERENT AUTHOR'}</div>
     <div class="verdict-conf">Confidence: <strong>${(data.confidence * 100).toFixed(1)}%</strong></div>
-    ${data.elapsed_seconds ? `<div class="verdict-elapsed">Completed in ${data.elapsed_seconds}s</div>` : ''}
+    ${data.elapsed_seconds ? `<div class="verdict-elapsed">Completed in ${escHtml(data.elapsed_seconds)}s</div>` : ''}
   `;
 
   const edBox = document.getElementById('educator-box');
@@ -840,7 +840,7 @@ function miniVerdict(verdict, cls, label) {
 }
 function miniStance(stance, cls) {
   const label = (stance || 'UNKNOWN').replace('_', ' ');
-  return `<span class="agent-mini-verdict mini-${cls}">${label}</span>`;
+  return `<span class="agent-mini-verdict mini-${cls}">${escHtml(label)}</span>`;
 }
 
 function toggleSection(btn) {
