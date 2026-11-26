@@ -15,61 +15,44 @@ This project tries to answer that question so educators can spot a submitted ess
 
 ## How it works
 
-### V1: Stylometric machine learning
+### V1 — Classical stylometric verification
 
-1. **Features** ([features.py](features.py), [features/handcrafted.py](features/handcrafted.py)): each text is converted into a style vector:
-   - CEFR vocabulary-level distribution (A1–C2)
-   - Sentence length, variance and structure variation
-   - Part-of-speech tag patterns and adverb placement (spaCy, NLTK)
-   - Readability scores (textstat, textcomplexity)
-   - GPT-2 perplexity (Hugging Face Transformers, PyTorch)
-   - TF-IDF token baseline
-2. **Pairs**: two texts become one vector `|features_A − features_B|`.
-3. **Classifiers** (scikit-learn): Logistic Regression, Random Forest, SVM, KNN and Gradient Boosting, evaluated with 5-fold cross-validation.
-4. **Interpretability** ([interpretability/shap_analysis.py](interpretability/shap_analysis.py)): SHAP shows which features drove each prediction.
+1. **Build labeled document pairs.** The Reuters preprocessing pipeline groups articles by author, constructs balanced same-author and different-author pairs, and saves tokenized and annotated pairs as JSONL. NLTK provides Treebank tokenization, POS tagging, noun-phrase chunks, and chunk subtree patterns. See [data processing](data_processing.py) and [preprocessing](preprocessing.py).
+2. **Represent writing style at two levels.** A scikit-learn [FeatureUnion](features.py) combines character, POS, and chunk n-grams with function-word frequencies, masked stop-word patterns, punctuation, word lengths, and vocabulary richness. A second block measures CEFR vocabulary levels, sentence length and rhythm, sentence types, adverb placement, readability, and GPT-2 perplexity over overlapping windows.
+3. **Compare documents symmetrically.** The [pair pipeline](postprocessing.py) uses absolute differences and Jensen–Shannon comparisons for selected distributions. The default five-fold workflow fits vectorizers, scalers, and PCA on each training fold. It reduces the high-dimensional block to 12 principal components and appends the handcrafted comparisons.
+4. **Train and evaluate competing classifiers.** The [classifier module](classifier.py) includes logistic regression, random forest, SVM, k-nearest neighbors, gradient boosting, and Gaussian naïve Bayes, with default and grid-searched configurations. Gradient boosting gave the best reported original V1 result.
 
-### V2: Multi-agent LLM debate
+The [AAAI-26 student abstract](https://ojs.aaai.org/index.php/AAAI/article/download/42225/46186) describes the style-first approach and reports an improvement of over 25% relative to token-only baselines.
 
-```
- Text A, Text B
-      │
-      ├─► Handcrafted features ──► "evidence packet" (features/evidence_packet.py)
-      ├─► FAISS retrieval of similar verified writing (retrieval/)
-      ▼
- ┌──────────┐   verdict + reasoning   ┌──────────┐   challenges   ┌──────────┐
- │ Analyst  │ ──────────────────────► │ Skeptic  │ ─────────────► │  Judge   │ ──► SAME / DIFFERENT
- └──────────┘                         └──────────┘                │          │     + confidence
-                                                                  └──────────┘     + educator summary
-```
+### V2 — LLM-based verification and adversarial debate
 
-- **Analyst** ([agents/analyst_agent.py](agents/analyst_agent.py)): makes an initial call from the text and the evidence packet.
-- **Skeptic** ([agents/skeptic_agent.py](agents/skeptic_agent.py)): looks for weaknesses and alternative explanations, such as a topic shift being mistaken for a different author.
-- **Judge** ([agents/judge_agent.py](agents/judge_agent.py)): weighs both sides and returns a final verdict, a confidence score and a plain-language summary for educators.
-- **Orchestrator** ([debate/orchestrator.py](debate/orchestrator.py)): runs 1–2 debate rounds.
-- `*_textonly` variants: close-reading prompts that work only from the raw text (an ICL variant is also included).
+V2 supports two ways to give agents stylistic evidence:
 
-The models are configurable: OpenAI (GPT-4o / GPT-5.4 / o4-mini) and Anthropic Claude (used for the Skeptic in the text-only setup).
+- **Feature-grounded.** The [extractor](features/handcrafted.py) extends V1-style measurements with POS transitions, clause structure, sentence openings, dependency depth, discourse connectives, hedging, contractions, pronouns, and punctuation. The [evidence packet](features/evidence_packet.py) presents side-by-side measurements and highlights differences using feature-specific thresholds. An optional [FAISS retriever](retrieval/) searches L2-normalized stylometric vectors and supplies nearby writing excerpts when configured. An [in-context Analyst variant](agents/analyst_agent_icl.py) uses four worked examples.
+- **Text-only.** The [close-reading prompts](agents/prompts/) ask agents to compare sentence rhythm, syntax, punctuation, and recurring wording habits, and to test whether apparent differences could be explained by topic or register. The reported text-only Reuters configuration uses GPT-5.4 for the Analyst and Judge and Claude Opus 4.6 for the Skeptic.
 
----
+In both paths, the **Analyst** gives an initial verdict and supporting evidence, the **Skeptic** challenges that evidence and considers alternate explanations, and the **Judge** weighs the arguments and returns a verdict, confidence, decisive factors, and an educator-facing summary. A second round optionally gives the Analyst a chance to rebut the Skeptic. See the [feature-grounded orchestrator](debate/orchestrator.py) and [text-only orchestrator](debate/orchestrator_textonly.py).
 
-## Results
+The experiment code records verdicts, confidence, debate traces, and errors for per-pair inspection. The [interpretability tools](interpretability/) include SHAP TreeExplainer for a gradient-boosting model and a report formatter for agent decisions. The [Flask demo](web/) exposes single-Analyst and full-debate modes.
 
-Reuters-50-50, 100 balanced pairs per run. *Overall* is the mean of the PAN shared-task metrics (AUC, c@1, F0.5u, F1, Brier).
+## Evaluation and results
 
-| System | Overall | AUC |
-|---|---|---|
-| Token-only baseline (Wan, 2024) | ~0.57 | – |
-| **V1**: Gradient Boosting, full features | 0.707 | – |
-| **V2**: Analyst agent only (seed 123) | **0.782** | **0.812** |
-| V2: Analyst agent only (3-seed mean) | 0.743 | 0.757 |
-| V2: Full Analyst → Skeptic → Judge debate (seed 123) | 0.723 | 0.747 |
+The [experiment suite](evaluation/ablation.py) supports classical gradient boosting, an Analyst with measured stylometry, naïve multi-agent debate, feature-grounded debate, and specialized text-only debate. Additional runners test a [minimally prompted single LLM](experiments/run_naive_llm.py) and [same-model text-only debate](experiments/run_naive_debate.py). Dataset loaders support Reuters-50-50, private student essays, PAN 2023/2024, and Blog Authorship. [Topic-stratified evaluation](evaluation/topic_stratified.py) can compare same-topic and different-topic pairs where metadata is available.
 
-**Key findings**
-- V1's handcrafted features beat the token-only baseline by about 25%.
-- An LLM agent reasoning over those features beat V1 (up to 0.782 overall).
-- The adversarial debate **did not** improve on the Analyst alone. Across 3 seeds the Judge overturned more correct verdicts than incorrect ones. Figures are in [experiments/results/figures/](experiments/results/figures/) and the full breakdown is in [experiments/results/full_comparison.txt](experiments/results/full_comparison.txt).
+The [PAN-style overall score](evaluation/metrics.py) averages ROC-AUC, c@1, F0.5u, F1, and one minus Brier loss. The experiment code also reports per-class accuracy and abstentions.
 
----
+| Reuters-50-50 system | Overall | ROC-AUC | Accuracy |
+|---|---:|---:|---:|
+| Original V1 gradient boosting, full feature set | 0.707 | — | — |
+| Gradient boosting with V2 handcrafted features, later baseline | 0.619 | 0.608 | 57.6% |
+| V2 text-only Analyst, seed 123 | **0.782** | **0.812** | **76.0%** |
+| V2 full text-only debate, seed 123 | 0.723 | 0.747 | 69.0% |
+| V2 text-only Analyst, three-seed mean | 0.743 | 0.757 | — |
+| V2 full text-only debate, three-seed mean | 0.670 | 0.683 | — |
+
+**The text-only Analyst led the full debate in all three reported runs.** On 288 valid pair records across seeds 42, 123, and 456, the Judge corrected 41 initial Analyst errors and overturned 66 correct decisions, a net loss of 25 correct classifications. The [three-run breakdown](experiments/results/full_comparison.txt) and [figures](experiments/results/figures/) show the verdict flips, confusion matrices, confidence distributions, and Skeptic stance breakdowns.
+
+The seed-123 comparison uses the same 100 pairs for the Analyst and full debate. The three runs contain 88, 100, and 100 valid records after errors are excluded. The two classical scores come from different feature pipelines, and classical cross-validation splits by pair, so documents or authors can recur across folds. The headline V2 scores come from raw-text close reading. The checked-in result summaries cover Reuters-50-50.
 
 ## Repository layout
 
@@ -83,7 +66,7 @@ Reuters-50-50, 100 balanced pairs per run. *Overall* is the mean of the PAN shar
 ├── experiments/       Experiment runners, result inspection, figure generation
 ├── web/               Flask demo app ("AI INK")
 ├── data/              Dataset loaders (raw data is NOT included; see below)
-├── tests/             Unit tests for the analyst and debate
+├── tests/             Analyst and debate smoke-check scripts
 ├── config.py          All settings, read from .env
 │
 ├── main.py            V1 entry point
@@ -128,7 +111,7 @@ The student-essay corpus used in some experiments is private and is not distribu
 ### 4. Run
 
 ```bash
-# V1 classical pipeline
+# V1 classical pipeline (set the preprocessed JSONL and CEFR paths in main.py first)
 python main.py
 
 # V2 main experiment (all configs). Try --dry-run first to avoid API costs.
@@ -144,8 +127,9 @@ python experiments/generate_visualizations.py
 # Web demo → http://localhost:5050
 python web/app.py
 
-# Tests
-python -m pytest tests/
+# Analyst and debate smoke checks
+python tests/test_analyst.py --dry-run
+python tests/test_debate.py --dry-run
 ```
 
 > ⚠️ A full 100-pair LLM run takes about 5 hours (there is a delay between API calls) and costs real API credits.
