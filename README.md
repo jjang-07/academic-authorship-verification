@@ -65,14 +65,14 @@ The [Reuters loader](data/preprocessor.py) combines the original corpus splits b
 
 The [PAN-style overall score](evaluation/metrics.py) averages ROC-AUC, c@1, F0.5u, F1, and one minus Brier loss. The scorer maps a same-author verdict to the model’s self-reported confidence and a different-author verdict to one minus that confidence. Unknown verdicts are scored at 0.5, the abstention threshold. The experiment code also reports per-class accuracy and abstention rates.
 
-| Reuters-50-50 system | Overall | ROC-AUC | Accuracy |
-|---|---:|---:|---:|
-| Original V1 gradient boosting, full feature set | 0.707 | — | — |
-| Gradient boosting with V2 handcrafted features, later baseline | 0.619 | 0.608 | 57.6% |
-| V2 text-only Analyst, seed 123 | **0.782** | **0.812** | **76.0%** |
-| V2 full text-only debate, seed 123 | 0.723 | 0.747 | 69.0% |
-| V2 text-only Analyst, three-seed mean | 0.743 | 0.757 | — |
-| V2 full text-only debate, three-seed mean | 0.670 | 0.683 | — |
+| Reuters-50-50 system | Overall | ROC-AUC |
+|---|---:|---:|
+| Original V1 gradient boosting, full feature set | 0.707 | — |
+| Gradient boosting with V2 handcrafted features, later baseline | 0.619 | 0.608 |
+| V2 text-only Analyst, seed 123 | **0.782** | **0.812** |
+| V2 full text-only debate, seed 123 | 0.723 | 0.747 |
+| V2 text-only Analyst, three-seed mean | 0.743 | 0.757 |
+| V2 full text-only debate, three-seed mean | 0.670 | 0.683 |
 
 **The text-only Analyst led the full debate in all three reported runs.** On 288 valid pair records across seeds 42, 123, and 456, the Judge corrected 41 initial Analyst errors and overturned 66 correct decisions, a net loss of 25 correct classifications. The [three-run breakdown](experiments/results/full_comparison.txt) and [figures](experiments/results/figures/) show the verdict flips, confusion matrices, confidence distributions, and Skeptic stance breakdowns.
 
